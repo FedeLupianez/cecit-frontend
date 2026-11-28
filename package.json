@@ -4,7 +4,7 @@
 	"version": "0.0.1",
 	"type": "module",
 	"scripts": {
-		"dev": "vite dev --mode development",
+		"dev": "vite dev --mode development --port 8080",
 		"dev:nologin": "AUTH_DISABLED=true vite dev --mode development",
 		"start": "node build",
 		"build": "vite build",

@@ -16,6 +16,7 @@
         ShieldOff,
         UserPlus,
         Mail,
+        XCircle,
     } from "lucide-svelte";
     import { toast } from "svelte-sonner";
     import { toWebpUrl } from "$lib/utils/image";
@@ -101,6 +102,8 @@
     let removingEmployeeId: string | null = $state(null);
     let promotingEmployeeId: string | null = $state(null);
     let demotingEmployeeId: string | null = $state(null);
+    let removeConfirmOpen = $state(false);
+    let employeeToRemove: UsersDTO | null = $state(null);
 
     const used = $derived(
         benefits.reduce((total, benefit) => total + benefit.coupons, 0),
@@ -312,40 +315,6 @@
         }
     }
 
-    async function removeEmployee(employee: UsersDTO) {
-        if (!partner || removingEmployeeId) return;
-        if (!accessToken.getToken()) {
-            employeesError = "Tu sesión expiró. Volvé a iniciar sesión.";
-            return;
-        }
-        removingEmployeeId = employee.id_user;
-        employeesError = "";
-        try {
-            const response = await apiFetch(
-                `partners/employees?id_partner=${encodeURIComponent(partner.id_partner)}&dni=${encodeURIComponent(employee.dni)}`,
-                {
-                    method: "DELETE",
-                    headers: authHeaders(),
-                    credentials: "include",
-                },
-            );
-            if (!response.ok) {
-                employeesError = await parseError(response);
-                toast.error(employeesError);
-                return;
-            }
-            employees = employees.filter((e) => e.id_user !== employee.id_user);
-            toast.success("Empleado eliminado correctamente");
-        } catch (cause) {
-            employeesError =
-                cause instanceof Error
-                    ? cause.message
-                    : "No se pudo quitar el empleado.";
-        } finally {
-            removingEmployeeId = null;
-        }
-    }
-
     async function promoteEmployee(employee: UsersDTO) {
         if (!partner || promotingEmployeeId || demotingEmployeeId) return;
         if (!accessToken.getToken()) {
@@ -427,6 +396,53 @@
                     : "No se pudo quitar el rol de administrador.";
         } finally {
             demotingEmployeeId = null;
+        }
+    }
+
+    function openRemoveConfirm(employee: UsersDTO) {
+        employeeToRemove = employee;
+        removeConfirmOpen = true;
+    }
+
+    function closeRemoveConfirm() {
+        removeConfirmOpen = false;
+        employeeToRemove = null;
+    }
+
+    async function confirmRemoveEmployee() {
+        if (!partner || !employeeToRemove || removingEmployeeId) return;
+        if (!accessToken.getToken()) {
+            employeesError = "Tu sesión expiró. Volvé a iniciar sesión.";
+            return;
+        }
+        removingEmployeeId = employeeToRemove.id_user;
+        employeesError = "";
+        try {
+            const response = await apiFetch(
+                `partners/employees?id_partner=${encodeURIComponent(partner.id_partner)}&dni=${encodeURIComponent(employeeToRemove.dni)}`,
+                {
+                    method: "DELETE",
+                    headers: authHeaders(),
+                    credentials: "include",
+                },
+            );
+            if (!response.ok) {
+                employeesError = await parseError(response);
+                toast.error(employeesError);
+                return;
+            }
+            employees = employees.filter(
+                (e) => e.id_user !== employeeToRemove!.id_user,
+            );
+            toast.success("Empleado eliminado correctamente");
+            closeRemoveConfirm();
+        } catch (cause) {
+            employeesError =
+                cause instanceof Error
+                    ? cause.message
+                    : "No se pudo quitar el empleado.";
+        } finally {
+            removingEmployeeId = null;
         }
     }
 
@@ -703,7 +719,10 @@
                             onclick={() => selectPartner(p)}
                         >
                             <picture>
-                                <source type="image/webp" srcset={toWebpUrl(p.logo)} />
+                                <source
+                                    type="image/webp"
+                                    srcset={toWebpUrl(p.logo)}
+                                />
                                 <img
                                     class="partner-tab-logo"
                                     src={p.logo}
@@ -721,7 +740,10 @@
                 <section class="business-card">
                     <div class="logo-col">
                         <picture>
-                            <source type="image/webp" srcset={partnerLogoWebp} />
+                            <source
+                                type="image/webp"
+                                srcset={partnerLogoWebp}
+                            />
                             <img
                                 class="logo"
                                 src={partner.logo}
@@ -982,7 +1004,7 @@
                                             type="button"
                                             aria-label={`Quitar ${employee.name} ${employee.lastname}`}
                                             onclick={() =>
-                                                removeEmployee(employee)}
+                                                openRemoveConfirm(employee)}
                                             disabled={removingEmployeeId !==
                                                 null ||
                                                 promotingEmployeeId !== null ||
@@ -1043,14 +1065,74 @@
                     {/if}
                 </section>
 
+                {#if removeConfirmOpen}
+                    <div class="modal-overlay" onclick={closeRemoveConfirm}>
+                        <div class="modal" onclick={(e) => e.stopPropagation()}>
+                            <header class="modal-header">
+                                <h3>Confirmar eliminación</h3>
+                                <button
+                                    class="modal-close"
+                                    onclick={closeRemoveConfirm}
+                                >
+                                    <XCircle size={20} />
+                                </button>
+                            </header>
+                            <div class="modal-body">
+                                <p>
+                                    ¿Estás seguro de que querés quitar a <strong
+                                        >{employeeToRemove?.name}
+                                        {employeeToRemove?.lastname}</strong
+                                    >
+                                    (DNI: {employeeToRemove?.dni}) de este
+                                    negocio?
+                                </p>
+                                <p class="modal-hint">
+                                    Se puede agregar nuevamente con el DNI
+                                </p>
+                            </div>
+                            <footer class="modal-footer">
+                                <button
+                                    type="button"
+                                    class="secondary-btn"
+                                    onclick={closeRemoveConfirm}
+                                    disabled={removingEmployeeId !== null}
+                                >
+                                    Cancelar
+                                </button>
+                                <button
+                                    type="button"
+                                    class="primary-btn danger"
+                                    onclick={confirmRemoveEmployee}
+                                    disabled={removingEmployeeId !== null}
+                                >
+                                    {#if removingEmployeeId}
+                                        <span class="spinner small"></span>
+                                        Eliminando…
+                                    {:else}
+                                        Eliminar
+                                    {/if}
+                                </button>
+                            </footer>
+                        </div>
+                    </div>
+                {/if}
+
                 <section class="coupons">
                     <h2>Tus Cupones</h2>
                     <div class="coupon-grid">
                         {#each benefits as benefit}
                             <article class="coupon">
                                 <picture>
-                                    <source type="image/webp" srcset={benefitImagesWebp.find(b => b.id === benefit.id_benefit)?.webp ?? ""} />
-                                    <img src={benefit.image} alt={benefit.title} />
+                                    <source
+                                        type="image/webp"
+                                        srcset={benefitImagesWebp.find(
+                                            (b) => b.id === benefit.id_benefit,
+                                        )?.webp ?? ""}
+                                    />
+                                    <img
+                                        src={benefit.image}
+                                        alt={benefit.title}
+                                    />
                                 </picture>
                                 <h3>{benefit.title}</h3>
                                 <p>
@@ -1833,6 +1915,167 @@
             flex-direction: column;
             align-items: flex-start;
             gap: 8px;
+        }
+    }
+
+    /* Modal styles */
+    .modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.45);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        z-index: 1000;
+        animation: fade-in 0.15s ease;
+    }
+
+    .modal {
+        background: #fff;
+        border-radius: 10px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        width: 100%;
+        max-width: 420px;
+        animation: modal-in 0.2s ease;
+        overflow: hidden;
+    }
+
+    @keyframes fade-in {
+        from {
+            opacity: 0;
+        }
+        to {
+            opacity: 1;
+        }
+    }
+
+    @keyframes modal-in {
+        from {
+            opacity: 0;
+            transform: translateY(12px) scale(0.97);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+
+    .modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 20px;
+        border-bottom: 1px solid #eee;
+    }
+
+    .modal-header h3 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 600;
+    }
+
+    .modal-close {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border: none;
+        background: transparent;
+        color: #666;
+        cursor: pointer;
+        border-radius: 6px;
+        transition:
+            background 0.15s ease,
+            color 0.15s ease;
+    }
+
+    .modal-close:hover {
+        background: #f2f3f5;
+        color: #111;
+    }
+
+    .modal-body {
+        padding: 20px;
+        color: #333;
+        line-height: 1.5;
+    }
+
+    .modal-body p {
+        margin: 0 0 12px;
+    }
+
+    .modal-body p:last-child {
+        margin-bottom: 0;
+    }
+
+    .modal-hint {
+        font-size: 13px;
+        color: #777;
+        margin-top: 8px !important;
+    }
+
+    .modal-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        padding: 14px 20px;
+        border-top: 1px solid #eee;
+        background: #fafafa;
+    }
+
+    .modal-footer button {
+        padding: 8px 18px;
+        border-radius: 999px;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+
+    .secondary-btn {
+        border: 1px solid #9a9a9a;
+        background: #fff;
+        color: #111;
+    }
+
+    .secondary-btn:hover:not(:disabled) {
+        background: #f2f3f5;
+    }
+
+    .primary-btn {
+        border: 1px solid #151535;
+        background: #151535;
+        color: #fff;
+    }
+
+    .primary-btn:hover:not(:disabled) {
+        background: #1e1e4a;
+        border-color: #1e1e4a;
+    }
+
+    .primary-btn.danger {
+        border-color: #a31818;
+        background: #a31818;
+    }
+
+    .primary-btn.danger:hover:not(:disabled) {
+        background: #c0392b;
+        border-color: #c0392b;
+    }
+
+    .primary-btn:disabled,
+    .secondary-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .modal-overlay,
+        .modal {
+            animation: none;
         }
     }
 </style>
