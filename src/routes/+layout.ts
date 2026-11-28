@@ -13,12 +13,8 @@ export const trailingSlash = 'always';
 
 // Routes that don't require authentication
 const PUBLIC_PATHS = new Set([
-    `/`,
-    `${base}/`,
-    `${base}/benefits`,
     `${base}/login`,
     `${base}/signup`,
-    `${base}/redeem`,
 ]);
 
 function isPublicPath(pathname: string) {
@@ -43,6 +39,10 @@ export const load = async ({ url }: { url: URL }) => {
 
     // Try to restore from localStorage first (instant UI)
     const stored = accessToken.loadAuth();
+    if (!stored && !isPublic) {
+        import("$app/navigation").then(({ goto }) => goto(`${base}/login`));
+        return {}
+    }
     if (accessToken.isAuthValid(stored)) {
         // Restore profile immediately for instant authenticated UI
         profileStore.setProfile(stored!.profile);
@@ -56,7 +56,8 @@ export const load = async ({ url }: { url: URL }) => {
         // Verify session with backend and get fresh token (await to ensure token is ready for page load)
         try {
             const res = await apiFetch("/auth/refresh", { method: "POST" });
-            if (!res.ok) throw new Error("Refresh failed");
+            if (!res.ok) { import("$app/navigation").then(({ goto }) => goto(`${base}/login`)); }
+            ;
             const { access_token, profile, expires_at } = await res.json().catch(() => ({}));
             if (access_token) accessToken.setToken(access_token);
             if (profile) {
@@ -75,6 +76,9 @@ export const load = async ({ url }: { url: URL }) => {
         }
 
         return {};
+    } else if (!isPublic) {
+        // Invalid/no auth on protected route -> redirect
+        import("$app/navigation").then(({ goto }) => goto(`${base}/login`));
     }
     return {};
 };
