@@ -5,6 +5,7 @@
     import { toast } from "svelte-sonner";
     import { base } from "$app/paths";
     import { apiFetch } from "$lib/api-client";
+    import { Eye, EyeOff } from "lucide-svelte";
 
     let email = $state("");
     let password = $state("");
@@ -41,8 +42,7 @@
             const result = await response.json();
             if (result?.access_token) accessToken.setToken(result.access_token);
 
-            const hasProfileFromLogin =
-                result?.profile && result?.expires_at;
+            const hasProfileFromLogin = result?.profile && result?.expires_at;
             if (hasProfileFromLogin) {
                 profileStore.setProfile(result.profile);
                 const expiresAt = new Date(result.expires_at).getTime();
@@ -53,7 +53,8 @@
                         method: "POST",
                     });
                     if (refreshRes.ok) {
-                        const { access_token, profile, expires_at } = await refreshRes.json();
+                        const { access_token, profile, expires_at } =
+                            await refreshRes.json();
                         if (access_token) accessToken.setToken(access_token);
                         if (profile) {
                             profileStore.setProfile(profile);
@@ -111,19 +112,31 @@
                 required
             />
 
-            <input
-                bind:value={password}
-                oninput={() => (error = "")}
-                type={showPassword ? "text" : "password"}
-                placeholder="Tu contraseña..."
-                class="login"
-                class:loginerror={error === passwdError}
-                required
-            />
-            <label>
-                <input type="checkbox" bind:checked={showPassword} />
-                Mostrar contraseña
-            </label>
+            <div class="password-input-wrapper">
+                <input
+                    bind:value={password}
+                    oninput={() => (error = "")}
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Tu contraseña..."
+                    class="login"
+                    class:loginerror={error === passwdError}
+                    required
+                />
+                <button
+                    type="button"
+                    class="password-toggle"
+                    onclick={() => (showPassword = !showPassword)}
+                    aria-label={showPassword
+                        ? "Ocultar contraseña"
+                        : "Mostrar contraseña"}
+                >
+                    {#if showPassword}
+                        <EyeOff size={20} />
+                    {:else}
+                        <Eye size={20} />
+                    {/if}
+                </button>
+            </div>
 
             {#if loading}
                 <div class="loading-container" role="status">
@@ -309,6 +322,45 @@
     .loginerror {
         color: #d32f2f;
         border: 1px solid #d32f2f;
+    }
+
+    .password-input-wrapper {
+        position: relative;
+        display: flex;
+        align-items: center;
+        width: 100%;
+    }
+
+    .password-input-wrapper input {
+        width: 100%;
+        padding-right: 45px;
+    }
+
+    .password-toggle {
+        width: 36px;
+        height: 36px;
+        position: absolute;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        background: transparent;
+        border: none;
+        padding: 4px;
+        cursor: pointer;
+        color: rgb(25 25 79 / 30%);
+    }
+    .password-toggle:hover {
+        color: var(--primary-blue);
+        background: #eef0f7;
+    }
+    .password-toggle:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 2px rgb(25 25 79 / 30%);
     }
 
     @media (max-width: 700px) {

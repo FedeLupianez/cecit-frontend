@@ -6,7 +6,7 @@
     import RoleCard from "$lib/components/RoleCard.svelte";
     import { getRoleAccessWithBase } from "$lib/access/roleAccess";
     import { base } from "$app/paths";
-    import { Pencil, Mail, Lock, BadgeCheck, Hash } from "lucide-svelte";
+    import { Pencil, Mail, Lock, BadgeCheck, Hash, Eye, EyeOff } from "lucide-svelte";
     import { toast } from "svelte-sonner";
     import Avatar from "$lib/components/Avatar.svelte";
 
@@ -27,6 +27,9 @@
     let currentPassword = $state("");
     let newPassword = $state("");
     let confirmPassword = $state("");
+    let showCurrentPassword = $state(false);
+    let showNewPassword = $state(false);
+    let showConfirmPassword = $state(false);
     let savingPassword = $state(false);
     let passwordError = $state("");
     let passwordSuccess = $state("");
@@ -135,6 +138,9 @@
         currentPassword = "";
         newPassword = "";
         confirmPassword = "";
+        showCurrentPassword = false;
+        showNewPassword = false;
+        showConfirmPassword = false;
         passwordError = "";
     }
 
@@ -278,12 +284,26 @@
                                     onkeydown={(e) =>
                                         e.key === "Enter" && updateEmail()}
                                 />
-                                <label class="password-label"
-                                    ><input
-                                        type="password"
-                                        placeholder="Tu contraseña actual"
-                                        bind:value={currentPassword}
-                                    />
+                                <label class="password-label">
+                                    <div class="password-input-wrapper">
+                                        <input
+                                            type={showCurrentPassword ? "text" : "password"}
+                                            placeholder="Tu contraseña actual"
+                                            bind:value={currentPassword}
+                                        />
+                                        <button
+                                            type="button"
+                                            class="password-toggle"
+                                            onclick={() => (showCurrentPassword = !showCurrentPassword)}
+                                            aria-label={showCurrentPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                                        >
+                                            {#if showCurrentPassword}
+                                                <EyeOff size={16} />
+                                            {:else}
+                                                <Eye size={16} />
+                                            {/if}
+                                        </button>
+                                    </div>
                                     Confirma con tu contraseña</label
                                 >
                                 <div class="edit-actions">
@@ -333,23 +353,65 @@
                                 class="edit-field expand-panel"
                                 transition:slide={{ duration: 220 }}
                             >
-                                <input
-                                    type="password"
-                                    placeholder="Contraseña actual"
-                                    bind:value={currentPassword}
-                                />
-                                <input
-                                    type="password"
-                                    placeholder="Nueva contraseña"
-                                    bind:value={newPassword}
-                                />
-                                <input
-                                    type="password"
-                                    placeholder="Repetí la nueva contraseña"
-                                    bind:value={confirmPassword}
-                                    onkeydown={(e) =>
-                                        e.key === "Enter" && updatePassword()}
-                                />
+                                <div class="password-input-wrapper">
+                                    <input
+                                        type={showCurrentPassword ? "text" : "password"}
+                                        placeholder="Contraseña actual"
+                                        bind:value={currentPassword}
+                                    />
+                                    <button
+                                        type="button"
+                                        class="password-toggle"
+                                        onclick={() => (showCurrentPassword = !showCurrentPassword)}
+                                        aria-label={showCurrentPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                                    >
+                                        {#if showCurrentPassword}
+                                            <EyeOff size={16} />
+                                        {:else}
+                                            <Eye size={16} />
+                                        {/if}
+                                    </button>
+                                </div>
+                                <div class="password-input-wrapper">
+                                    <input
+                                        type={showNewPassword ? "text" : "password"}
+                                        placeholder="Nueva contraseña"
+                                        bind:value={newPassword}
+                                    />
+                                    <button
+                                        type="button"
+                                        class="password-toggle"
+                                        onclick={() => (showNewPassword = !showNewPassword)}
+                                        aria-label={showNewPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                                    >
+                                        {#if showNewPassword}
+                                            <EyeOff size={16} />
+                                        {:else}
+                                            <Eye size={16} />
+                                        {/if}
+                                    </button>
+                                </div>
+                                <div class="password-input-wrapper">
+                                    <input
+                                        type={showConfirmPassword ? "text" : "password"}
+                                        placeholder="Repetí la nueva contraseña"
+                                        bind:value={confirmPassword}
+                                        onkeydown={(e) =>
+                                            e.key === "Enter" && updatePassword()}
+                                    />
+                                    <button
+                                        type="button"
+                                        class="password-toggle"
+                                        onclick={() => (showConfirmPassword = !showConfirmPassword)}
+                                        aria-label={showConfirmPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                                    >
+                                        {#if showConfirmPassword}
+                                            <EyeOff size={16} />
+                                        {:else}
+                                            <Eye size={16} />
+                                        {/if}
+                                    </button>
+                                </div>
                                 <div class="edit-actions">
                                     <button
                                         class="save-btn"
@@ -719,6 +781,38 @@
     }
     .password-label input {
         width: auto;
+    }
+    .password-input-wrapper {
+        position: relative;
+        display: flex;
+        align-items: center;
+        width: 100%;
+    }
+    .password-input-wrapper input {
+        width: 100%;
+        padding-right: 44px;
+    }
+    .password-toggle {
+        position: absolute;
+        right: 10px;
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border: none;
+        background: transparent;
+        color: #6b7280;
+        cursor: pointer;
+        border-radius: 6px;
+        transition: color 0.15s ease, background-color 0.15s ease;
+    }
+    .password-toggle:hover {
+        color: var(--primary-blue);
+        background: #eef0f7;
+    }
+    .password-toggle:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 2px rgb(25 25 79 / 30%);
     }
 
     @media (max-width: 780px) {
