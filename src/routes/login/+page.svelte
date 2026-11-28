@@ -2,11 +2,9 @@
     import { accessToken } from "$lib/stores/authStore";
     import { profileStore } from "$lib/stores/profileStore";
     import { goto } from "$app/navigation";
-    import { navigating } from "$app/stores";
     import { toast } from "svelte-sonner";
     import { base } from "$app/paths";
     import { apiFetch } from "$lib/api-client";
-    import { browser } from "$app/environment";
 
     let email = $state("");
     let password = $state("");
@@ -16,9 +14,6 @@
     const emailError = "Ingresa un correo electrónico válido.";
     let loading: boolean = $state(false);
     let errorTimeout: ReturnType<typeof setTimeout> | undefined;
-
-    // loading = fetch login, $navigating = redirección a "/" (layout hace refresh+profile)
-    let redirecting = $derived(loading && $navigating !== null);
 
     async function login(e: Event) {
         e.preventDefault();
@@ -122,9 +117,7 @@
             {#if loading}
                 <div class="loading-container" role="status">
                     <div class="spinner" aria-hidden="true"></div>
-                    <p>
-                        {redirecting ? "Redirigiendo…" : "Iniciando Sesión..."}
-                    </p>
+                    <p>Iniciando Sesión...</p>
                 </div>
             {:else}
                 <button type="submit">Iniciar Sesión</button>
@@ -280,7 +273,7 @@
         border-radius: 10px;
         background: #ffebee;
         border: 1px solid #ef9a9a;
-        display: inline-block;
+        display: inline-block
         animation: shake 0.4s ease;
         max-width: 100%;
         word-break: break-word;

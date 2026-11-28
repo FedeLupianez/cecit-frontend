@@ -3,6 +3,8 @@
  * Usa VITE_API_URL (backend) en lugar de rutas relativas.
  */
 
+import { accessToken } from "$lib/stores/authStore";
+
 const API_BASE = import.meta.env.VITE_API_URL || '';
 
 // Simple in-memory cache for GET requests (TTL: 30s)
@@ -17,7 +19,8 @@ function getApiUrl(path: string): string {
 }
 
 function cacheKey(path: string, init: RequestInit): string {
-    return `${init.method ?? 'GET'}:${getApiUrl(path)}`;
+    const token = accessToken.getToken();
+    return `${init.method ?? 'GET'}:${getApiUrl(path)}:${token ? 'auth' : 'public'}`;
 }
 
 export async function apiFetch(
@@ -27,15 +30,17 @@ export async function apiFetch(
     const url = getApiUrl(path);
     const headers = new Headers(init.headers ?? {});
     headers.set('Content-Type', 'application/json');
+    // Auto-attach Bearer token if available
+    const token = accessToken.getToken();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
     const method = init.method ?? 'GET';
     const key = cacheKey(path, init);
 
-    // Serve cached GET responses
+    // Serve cached GET responses (separate cache for auth vs public)
     if (method === 'GET') {
         const cached = getCache.get(key);
         const now = Date.now();
         if (cached && cached.expires > now) {
-            // Return a cloned response so caller can consume it
             return cached.data.clone();
         }
     }
