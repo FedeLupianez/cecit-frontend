@@ -177,6 +177,7 @@
                 },
                 body: JSON.stringify({
                     process: "PASSWD",
+                    email: profile.email,
                     current_password: currentPassword,
                     new_password: newPassword,
                 }),
@@ -212,7 +213,12 @@
     <div class="hero">
         <div class="hero-inner">
             <div class="identity">
-                <Avatar name={profile?.email ?? ""} size={72} class="avatar" alt="Foto de perfil" />
+                <Avatar
+                    name={profile?.email ?? ""}
+                    size={72}
+                    class="avatar"
+                    alt="Foto de perfil"
+                />
                 <div class="identity-text">
                     <h1>Mi cuenta</h1>
                     <p class="email">{profile?.email ?? "Sin sesión"}</p>
