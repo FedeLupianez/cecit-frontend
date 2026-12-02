@@ -189,6 +189,10 @@
     const benefitsById = $derived(
         new Map(benefits.map((benefit) => [benefit.id_benefit, benefit])),
     );
+    // Solo beneficios activos para la creación de vouchers
+    const activeBenefits = $derived(
+        benefits.filter((b) => b.status === "ACTIVE"),
+    );
 
     let loadedTabs = $state(new Set<Tab>());
 
@@ -265,22 +269,26 @@
                 benefits = await benefitsRes.json();
                 benefitTypes = typesRes.ok ? await typesRes.json() : [];
             } else if (tab === "vouchers") {
-                const [accountsRes, benefitsRes, vouchersRes] =
-                    await Promise.all([
-                        fetch("accounts/all", {
-                            headers: authHeaders(),
-                            credentials: "include",
-                        }),
-                        fetch("benefits/all"),
-                        fetch("vouchers/all"),
-                    ]);
-                if (!accountsRes.ok || !benefitsRes.ok) {
+                // Cargar accounts y vouchers; benefits se cargan en la tab "beneficios"
+                // o a demanda si no están. Filtramos solo ACTIVE con un derived.
+                const [accountsRes, vouchersRes] = await Promise.all([
+                    fetch("accounts/all", {
+                        headers: authHeaders(),
+                        credentials: "include",
+                    }),
+                    fetch("vouchers/all"),
+                ]);
+                if (!accountsRes.ok) {
                     setError("No se pudieron cargar los vouchers.");
                     return;
                 }
                 accounts = await accountsRes.json();
-                benefits = await benefitsRes.json();
                 vouchers = vouchersRes.ok ? await vouchersRes.json() : [];
+                // Si benefits no se cargaron aún, traerlos ahora (benefits/all)
+                if (benefits.length === 0) {
+                    const benefitsRes = await fetch("benefits/all");
+                    if (benefitsRes.ok) benefits = await benefitsRes.json();
+                }
             } else if (tab === "categorias") {
                 const res = await fetch("categories/all");
                 if (!res.ok) {
@@ -2279,7 +2287,7 @@
                                                 <option value=""
                                                     >Seleccionar…</option
                                                 >
-                                                {#each benefits as benefit (benefit.id_benefit)}
+                                                {#each activeBenefits as benefit (benefit.id_benefit)}
                                                     <option
                                                         value={benefit.id_benefit}
                                                     >
