@@ -1097,6 +1097,26 @@
     let newVoucher = $state({ id_account: "", id_benefit: "" });
     let savingVoucher = $state(false);
     let voucherCreateError = $state("");
+    let voucherUserSearch = $state("");
+    let voucherUserDropdownOpen = $state(false);
+
+    const filteredAccountsForVoucher = $derived(
+        accounts.filter((account) => {
+            const needle = voucherUserSearch.trim().toLowerCase();
+            if (!needle) return true;
+            const fullName =
+                `${account.name} ${account.lastname}`.toLowerCase();
+            return (
+                fullName.includes(needle) ||
+                account.dni.toLowerCase().includes(needle) ||
+                account.id_account.toLowerCase().includes(needle)
+            );
+        }),
+    );
+
+    const selectedAccount = $derived(
+        accounts.find((a) => a.id_account === newVoucher.id_account),
+    );
 
     const filteredVouchers = $derived(
         vouchers
@@ -1272,6 +1292,7 @@
             vouchers = [...vouchers, created];
             openingCreatingVoucher = false;
             newVoucher = { id_account: "", id_benefit: "" };
+            voucherUserSearch = "";
             setSuccess("Voucher creado correctamente.");
         } catch (cause) {
             voucherCreateError =
@@ -2231,9 +2252,14 @@
                                     <button
                                         class="add-btn"
                                         type="button"
-                                        onclick={() =>
-                                            (openingCreatingVoucher =
-                                                !openingCreatingVoucher)}
+                                        onclick={() => {
+                                            openingCreatingVoucher =
+                                                !openingCreatingVoucher;
+                                            if (!openingCreatingVoucher) {
+                                                voucherUserSearch = "";
+                                                voucherUserDropdownOpen = false;
+                                            }
+                                        }}
                                     >
                                         <Plus size={16} />
                                         {openingCreatingVoucher
@@ -2256,26 +2282,86 @@
                                     <div class="form-grid">
                                         <label>
                                             Usuario
-                                            <select
-                                                bind:value={
-                                                    newVoucher.id_account
-                                                }
+                                            <div
+                                                class="autocomplete"
+                                                tabindex="0"
                                             >
-                                                <option value=""
-                                                    >Seleccionar…</option
-                                                >
-                                                {#each accounts as account (account.id_account)}
-                                                    <option
-                                                        value={account.id_account}
+                                                <input
+                                                    type="search"
+                                                    placeholder="Buscar por nombre o DNI…"
+                                                    bind:value={
+                                                        voucherUserSearch
+                                                    }
+                                                    class="search"
+                                                    onfocus={() =>
+                                                        (voucherUserDropdownOpen = true)}
+                                                    onblur={(e) => {
+                                                        // Delay para permitir click en opción
+                                                        setTimeout(
+                                                            () =>
+                                                                (voucherUserDropdownOpen = false),
+                                                            150,
+                                                        );
+                                                    }}
+                                                    onkeydown={(e) => {
+                                                        if (e.key === "Escape")
+                                                            voucherUserDropdownOpen = false;
+                                                    }}
+                                                />
+                                                {#if voucherUserDropdownOpen && filteredAccountsForVoucher.length > 0}
+                                                    <ul
+                                                        class="autocomplete-dropdown"
                                                     >
-                                                        {account.name}
-                                                        {account.lastname}
-                                                        {account.dni
-                                                            ? `· ${account.dni}`
-                                                            : ""}
-                                                    </option>
-                                                {/each}
-                                            </select>
+                                                        {#each filteredAccountsForVoucher as account (account.id_account)}
+                                                            <li
+                                                                class:selected={newVoucher.id_account ===
+                                                                    account.id_account}
+                                                                onmousedown={(
+                                                                    e,
+                                                                ) => {
+                                                                    e.preventDefault();
+                                                                    newVoucher.id_account =
+                                                                        account.id_account;
+                                                                    voucherUserSearch = `${account.name} ${account.lastname}${account.dni ? ` · ${account.dni}` : ""}`;
+                                                                    voucherUserDropdownOpen = false;
+                                                                }}
+                                                            >
+                                                                <strong
+                                                                    >{account.name}
+                                                                    {account.lastname}
+                                                                    · {account.dni}</strong
+                                                                >
+                                                            </li>
+                                                        {/each}
+                                                    </ul>
+                                                {:else if voucherUserDropdownOpen && voucherUserSearch.trim()}
+                                                    <ul
+                                                        class="autocomplete-dropdown"
+                                                    >
+                                                        <li class="empty">
+                                                            No se encontraron
+                                                            usuarios
+                                                        </li>
+                                                    </ul>
+                                                {/if}
+                                                {#if selectedAccount}
+                                                    <button
+                                                        type="button"
+                                                        class="clear-selection"
+                                                        onclick={(e) => {
+                                                            e.preventDefault();
+                                                            e.stopPropagation();
+                                                            newVoucher.id_account =
+                                                                "";
+                                                            voucherUserSearch =
+                                                                "";
+                                                        }}
+                                                        title="Limpiar selección"
+                                                    >
+                                                        ✕
+                                                    </button>
+                                                {/if}
+                                            </div>
                                         </label>
                                         <label>
                                             Beneficio
@@ -3670,5 +3756,110 @@
             width: 100%;
             justify-content: center;
         }
+    }
+
+    .autocomplete {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+    }
+
+    .autocomplete .search {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #cdd3e2;
+        border-radius: 8px;
+        font: inherit;
+        font-size: 14px;
+        color: #1a1f36;
+        background: #fff;
+        box-sizing: border-box;
+    }
+    .autocomplete .search:focus {
+        outline: none;
+        border-color: var(--primary-blue);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+    .autocomplete-dropdown {
+        position: absolute;
+        top: calc(100% + 4px);
+        left: 0;
+        right: 0;
+        max-height: 240px;
+        overflow-y: auto;
+        margin: 0;
+        padding: 4px 0;
+        list-style: none;
+        background: #fff;
+        border: 1px solid #cdd3e2;
+        border-radius: 8px;
+        box-shadow: 0 8px 24px rgba(20, 24, 60, 0.12);
+        z-index: 100;
+    }
+    .autocomplete-dropdown li {
+        padding: 10px 12px;
+        cursor: pointer;
+        font-size: 14px;
+        color: #1a1f36;
+        transition: background-color 0.1s ease;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+    .autocomplete-dropdown li:hover,
+    .autocomplete-dropdown li.selected {
+        background: #f4f6fb;
+    }
+    .autocomplete-dropdown li strong {
+        font-weight: 600;
+    }
+    .autocomplete-dropdown li .sub {
+        font-size: 12px;
+        color: #6b7280;
+        font-weight: 400;
+    }
+    .autocomplete-dropdown li.empty {
+        color: #9ca3af;
+        cursor: default;
+        text-align: center;
+        padding: 16px 12px;
+    }
+    .autocomplete-dropdown li.empty:hover {
+        background: transparent;
+    }
+    .clear-selection {
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 28px;
+        height: 28px;
+        border: none;
+        border-radius: 6px;
+        background: #f4f6fb;
+        color: #6b7280;
+        font-size: 14px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition:
+            background-color 0.15s ease,
+            color 0.15s ease;
+    }
+    .clear-selection:hover {
+        background: #e2e5ef;
+        color: #1a1f36;
+    }
+    .form-grid label {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+    .form-grid label > span:first-child {
+        font-size: 13px;
+        font-weight: 600;
+        color: #374151;
     }
 </style>
