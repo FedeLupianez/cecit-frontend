@@ -1,5 +1,6 @@
 <script lang="ts">
     import { accessToken } from "$lib/stores/authStore";
+    import { profileStore } from "$lib/stores/profileStore";
     import { goto } from "$app/navigation";
     import { toast } from "svelte-sonner";
     import { base } from "$app/paths";
@@ -38,7 +39,7 @@
         loading = true;
 
         try {
-            const response = await apiFetch("/auth/register", {
+            const response = await apiFetch("/api/auth/register", {
                 method: "POST",
                 body: JSON.stringify({
                     id_account: partnerNumber,
@@ -49,7 +50,14 @@
             if (!response.ok)
                 throw new Error(`Response status : ${response.status}`);
             const result = await response.json();
-            accessToken.setToken(result.access_token);
+            if (result?.access_token) {
+                const accessExpiresAt = Date.now() + 15 * 60 * 1000;
+                accessToken.setToken(result.access_token, accessExpiresAt);
+            }
+            if (result?.profile) {
+                profileStore.setProfile(result.profile);
+                accessToken.saveProfile(result.profile);
+            }
             toast.success("Cuenta creada correctamente");
             await goto(base);
         } catch (error) {

@@ -2,41 +2,42 @@ import { get, writable } from "svelte/store";
 import { browser } from "$app/environment";
 import type { Profile } from "$lib/stores/profileStore";
 
-const AUTH_KEY = "cecit_auth";
-
-interface StoredAuth {
-    profile: Profile;
-    expiresAt: number; // timestamp ms
-}
+const PROFILE_KEY = "cecit_auth";
 
 function createAuthStore() {
     const { subscribe, set } = writable<string | null>(null);
+    let accessTokenExpiresAt = 0;
+
     return {
         subscribe,
-        setToken: (token: string) => set(token),
-        clear: () => set(null),
-        getToken: () => get({ subscribe }),
-        // localStorage helpers
-        saveAuth: (profile: Profile, expiresAt: number) => {
-            if (!browser) return;
-            const data: StoredAuth = { profile, expiresAt };
-            localStorage.setItem(AUTH_KEY, JSON.stringify(data));
+        setToken: (token: string, expiresAt?: number) => {
+            if (expiresAt) accessTokenExpiresAt = expiresAt;
+            set(token);
         },
-        loadAuth: (): StoredAuth | null => {
+        clear: () => {
+            accessTokenExpiresAt = 0;
+            set(null);
+        },
+        getToken: () => get({ subscribe }),
+        getAccessTokenExpiresAt: () => accessTokenExpiresAt,
+        isAccessTokenValid: () => accessTokenExpiresAt > Date.now(),
+        // localStorage helpers - SOLO profile para UI instantánea al recargar
+        saveProfile: (profile: Profile) => {
+            if (!browser) return;
+            localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+        },
+        loadProfile: (): Profile | null => {
             if (!browser) return null;
             try {
-                const raw = localStorage.getItem(AUTH_KEY);
+                const raw = localStorage.getItem(PROFILE_KEY);
                 return raw ? JSON.parse(raw) : null;
             } catch {
                 return null;
             }
         },
-        clearAuth: () => {
+        clearProfile: () => {
             if (!browser) return;
-            localStorage.removeItem(AUTH_KEY);
-        },
-        isAuthValid: (stored: StoredAuth | null): boolean => {
-            return !!stored && stored.expiresAt > Date.now();
+            localStorage.removeItem(PROFILE_KEY);
         }
     }
 }

@@ -33,40 +33,21 @@
 
         try {
             loading = true;
-            const response = await apiFetch("/auth/login", {
+            const response = await apiFetch("auth/login", {
                 method: "POST",
                 body: JSON.stringify({ email: email, password: password }),
             });
             if (!response.ok)
                 throw new Error(`Response status : ${response.status}`);
             const result = await response.json();
-            if (result?.access_token) accessToken.setToken(result.access_token);
+            if (result?.access_token) {
+                const accessExpiresAt = Date.now() + 15 * 60 * 1000;
+                accessToken.setToken(result.access_token, accessExpiresAt);
+            }
 
-            const hasProfileFromLogin = result?.profile && result?.expires_at;
-            if (hasProfileFromLogin) {
+            if (result?.profile) {
                 profileStore.setProfile(result.profile);
-                const expiresAt = new Date(result.expires_at).getTime();
-                accessToken.saveAuth(result.profile, expiresAt);
-            } else {
-                try {
-                    const refreshRes = await apiFetch("/auth/refresh", {
-                        method: "POST",
-                    });
-                    if (refreshRes.ok) {
-                        const { access_token, profile, expires_at } =
-                            await refreshRes.json();
-                        if (access_token) accessToken.setToken(access_token);
-                        if (profile) {
-                            profileStore.setProfile(profile);
-                            const expiresAt = expires_at
-                                ? new Date(expires_at).getTime()
-                                : Date.now() + 7 * 24 * 60 * 60 * 1000;
-                            accessToken.saveAuth(profile, expiresAt);
-                        }
-                    }
-                } catch {
-                    // Si falla, el layout lo manejará
-                }
+                accessToken.saveProfile(result.profile);
             }
 
             toast.success("Sesión iniciada correctamente");

@@ -33,7 +33,7 @@
         } finally {
             accessToken.clear();
             profileStore.clear();
-            accessToken.clearAuth();
+            accessToken.clearProfile();
             showRoleMenu = false;
             showMobileMenu = false;
             try {
@@ -94,27 +94,11 @@
         <span class="separator" aria-hidden="true">|</span>
         <a href="/">Institucional</a>
         <span class="separator" aria-hidden="true">|</span>
+        <a href="/benefits">Beneficios</a>
+        <span class="separator" aria-hidden="true">|</span>
         <a href="/">Hacete socio</a>
         <span class="separator" aria-hidden="true">|</span>
         <a href="/">Contacto</a>
-        {#if access}
-            <span class="separator" aria-hidden="true">|</span>
-            <a href={access.benefits} data-sveltekit-preload-data="tap"
-                >Beneficios</a
-            >
-            {#if access.panel}
-                <span class="separator" aria-hidden="true">|</span>
-                <a href={access.panel} data-sveltekit-preload-data="tap"
-                    >Mi Panel</a
-                >
-            {/if}
-            {#if access.admin}
-                <span class="separator" aria-hidden="true">|</span>
-                <a href={access.admin} data-sveltekit-preload-data="tap"
-                    >Admin</a
-                >
-            {/if}
-        {/if}
 
         <div class="user-menu" bind:this={userMenu}>
             <button

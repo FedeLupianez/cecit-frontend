@@ -5,7 +5,9 @@ export const handle: Handle = async ({ event, resolve }) => {
     const { url, request } = event;
     if (url.pathname.startsWith('/api')) {
         const host = env.BACKEND_URL ?? "http://localhost:3000"
-        const target = new URL(`${host}${url.pathname.replace(/^\/api/, '')}${url.search}`);
+        // /api/* -> backend /* (remove /api prefix)
+        const targetPath = url.pathname.replace(/^\/api/, '');
+        const target = new URL(`${host}${targetPath}${url.search}`);
 
         const headers: Record<string, string> = {};
         const hopByHop = ['host', 'connection', 'transfer-encoding', 'content-length'];

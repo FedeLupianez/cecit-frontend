@@ -5,8 +5,8 @@ import { apiFetch } from "$lib/api-client";
 import { loadCategories } from "$lib/stores/categories.svelte";
 import { loadPartners } from "$lib/stores/partners.svelte";
 import { base } from "$app/paths";
-import { redirect } from "@sveltejs/kit";
 
+const PRERENDER = true;
 export const prerender = true;
 export const ssr = false;
 export const trailingSlash = 'always';
@@ -28,8 +28,8 @@ export const load = async ({ url }: { url: URL }) => {
     const pathname = url.pathname;
     const isPublic = isPublicPath(pathname);
 
-    // If we already have token + profile in memory, nothing to do
-    if (accessToken.getToken() && profileStore.getProfile()) {
+    // If we already have a valid access token + profile in memory, nothing to do
+    if (accessToken.getToken() && accessToken.isAccessTokenValid() && profileStore.getProfile()) {
         if (isPublic) {
             loadCategories();
             loadPartners();
@@ -37,48 +37,56 @@ export const load = async ({ url }: { url: URL }) => {
         return {};
     }
 
-    // Try to restore from localStorage first (instant UI)
-    const stored = accessToken.loadAuth();
-    if (!stored && !isPublic) {
-        import("$app/navigation").then(({ goto }) => goto(`${base}/login`));
-        return {}
+    // Try to restore profile from localStorage for instant UI
+    const storedProfile = accessToken.loadProfile();
+    if (storedProfile) {
+        profileStore.setProfile(storedProfile);
     }
-    if (accessToken.isAuthValid(stored)) {
-        // Restore profile immediately for instant authenticated UI
-        profileStore.setProfile(stored!.profile);
 
-        // Load critical data for public pages
-        if (isPublic) {
-            loadCategories();
-            loadPartners();
-        }
+    // If on protected route and no profile, redirect to login
+    if (!storedProfile && !isPublic) {
+        import("$app/navigation").then(({ goto }) => goto(`${base}/login`));
+        return {};
+    }
 
-        // Verify session with backend and get fresh token (await to ensure token is ready for page load)
-        try {
-            const res = await apiFetch("/auth/refresh", { method: "POST" });
-            if (!res.ok) { import("$app/navigation").then(({ goto }) => goto(`${base}/login`)); }
-            ;
-            const { access_token, profile, expires_at } = await res.json().catch(() => ({}));
-            if (access_token) accessToken.setToken(access_token);
-            if (profile) {
-                profileStore.setProfile(profile);
-                const expiresAt = expires_at ? new Date(expires_at).getTime() : Date.now() + 7 * 24 * 60 * 60 * 1000;
-                accessToken.saveAuth(profile, expiresAt);
-            }
-        } catch {
+    // Load critical data for public pages
+    if (isPublic) {
+        loadCategories();
+        loadPartners();
+    }
+
+    // Verify session with backend via proxy (cookie refresh_token_cecit está en dominio frontend)
+    try {
+        const res = await apiFetch("auth/refresh", { method: "POST" });
+        if (!res.ok) {
             // Refresh failed: clear local state and redirect if on protected route
             accessToken.clear();
             profileStore.clear();
-            accessToken.clearAuth();
+            accessToken.clearProfile();
             if (!isPublic) {
                 import("$app/navigation").then(({ goto }) => goto(`${base}/login`));
             }
+            return {};
         }
-
-        return {};
-    } else if (!isPublic) {
-        // Invalid/no auth on protected route -> redirect
-        import("$app/navigation").then(({ goto }) => goto(`${base}/login`));
+        const { access_token, profile, expires_at } = await res.json().catch(() => ({}));
+        if (access_token) {
+            // Access token is short-lived (typical JWT ~15min)
+            const accessExpiresAt = Date.now() + 15 * 60 * 1000;
+            accessToken.setToken(access_token, accessExpiresAt);
+        }
+        if (profile) {
+            profileStore.setProfile(profile);
+            accessToken.saveProfile(profile);
+        }
+    } catch {
+        // Refresh failed: clear local state and redirect if on protected route
+        accessToken.clear();
+        profileStore.clear();
+        accessToken.clearProfile();
+        if (!isPublic) {
+            import("$app/navigation").then(({ goto }) => goto(`${base}/login`));
+        }
     }
+
     return {};
 };

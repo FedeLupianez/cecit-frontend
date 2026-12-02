@@ -337,21 +337,23 @@
             : users,
     );
     function startEditEmail(account: Account) {
-        if (editingUser[user.id_user]) return;
-        emailInputs[user.id_user] = account.email ?? "";
-        passwordInputs[user.id_user] = "";
-        userErrors[user.id_user] = "";
-        userSuccess[user.id_user] = "";
-        editingUser[user.id_user] = "email";
+        const id = account.id_account;
+        if (editingUser[id]) return;
+        emailInputs[id] = account.email ?? "";
+        passwordInputs[id] = "";
+        userErrors[id] = "";
+        userSuccess[id] = "";
+        editingUser[id] = "email";
     }
 
     function startEditPassword(account: Account) {
-        if (editingUser[user.id_user]) return;
-        emailInputs[user.id_user] = "";
-        passwordInputs[user.id_user] = "";
-        userErrors[user.id_user] = "";
-        userSuccess[user.id_user] = "";
-        editingUser[user.id_user] = "password";
+        const id = account.id_account;
+        if (editingUser[id]) return;
+        emailInputs[id] = "";
+        passwordInputs[id] = "";
+        userErrors[id] = "";
+        userSuccess[id] = "";
+        editingUser[id] = "password";
     }
 
     function cancelEditUser(id: string) {
@@ -435,18 +437,19 @@
     }
 
     async function saveEmail(account: Account) {
-        const new_email = (emailInputs[user.id_user] ?? "").trim();
+        const id = account.id_account;
+        const new_email = (emailInputs[id] ?? "").trim();
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(new_email)) {
-            userErrors[user.id_user] = "Ingresá un correo electrónico válido.";
+            userErrors[id] = "Ingresá un correo electrónico válido.";
             return;
         }
         if (new_email.toLowerCase() === (account.email ?? "").toLowerCase()) {
-            editingUser[user.id_user] = null;
+            editingUser[id] = null;
             return;
         }
-        savingUser = user.id_user;
-        userErrors[user.id_user] = "";
-        userSuccess[user.id_user] = "";
+        savingUser = id;
+        userErrors[id] = "";
+        userSuccess[id] = "";
         try {
             const response = await fetch("auth/update-profile-admin", {
                 method: "PATCH",
@@ -456,25 +459,25 @@
                 },
                 credentials: "include",
                 body: JSON.stringify({
-                    id_account: user.id_user,
+                    id_account: id,
                     email: account.email,
                     new_email: new_email,
                 }),
             });
             if (!response.ok) {
-                userErrors[user.id_user] = await parseError(response);
-                toast.error(userErrors[user.id_user]);
+                userErrors[id] = await parseError(response);
+                toast.error(userErrors[id]);
                 return;
             }
             const updated = await response.json();
-            const index = accounts.findIndex((a) => a.id_user === user.id_user);
+            const index = accounts.findIndex((a) => a.id_account === id);
             if (index >= 0) accounts[index] = updated;
-            editingUser[user.id_user] = null;
-            userSuccess[user.id_user] = "Correo actualizado correctamente.";
-            toast.success(userSuccess[user.id_user]);
+            editingUser[id] = null;
+            userSuccess[id] = "Correo actualizado correctamente.";
+            toast.success(userSuccess[id]);
             successGlobal = "";
         } catch (cause) {
-            userErrors[user.id_user] =
+            userErrors[id] =
                 cause instanceof Error
                     ? cause.message
                     : "No se pudo actualizar.";
@@ -484,19 +487,19 @@
     }
 
     async function savePassword(account: Account) {
-        const password = passwordInputs[user.id_user] ?? "";
+        const id = account.id_account;
+        const password = passwordInputs[id] ?? "";
         if (!password) {
-            userErrors[user.id_user] = "Ingresá una nueva contraseña.";
+            userErrors[id] = "Ingresá una nueva contraseña.";
             return;
         }
         if (password.length < 6) {
-            userErrors[user.id_user] =
-                "La contraseña debe tener al menos 6 caracteres.";
+            userErrors[id] = "La contraseña debe tener al menos 6 caracteres.";
             return;
         }
-        savingUser = user.id_user;
-        userErrors[user.id_user] = "";
-        userSuccess[user.id_user] = "";
+        savingUser = id;
+        userErrors[id] = "";
+        userSuccess[id] = "";
         try {
             const response = await fetch("accounts", {
                 method: "PATCH",
@@ -506,20 +509,20 @@
                 },
                 credentials: "include",
                 body: JSON.stringify({
-                    id_account: user.id_user,
+                    id_account: id,
                     password,
                 }),
             });
             if (!response.ok) {
-                userErrors[user.id_user] = await parseError(response);
-                toast.error(userErrors[user.id_user]);
+                userErrors[id] = await parseError(response);
+                toast.error(userErrors[id]);
                 return;
             }
-            editingUser[user.id_user] = null;
-            userSuccess[user.id_user] = "Contraseña actualizada correctamente.";
-            toast.success(userSuccess[user.id_user]);
+            editingUser[id] = null;
+            userSuccess[id] = "Contraseña actualizada correctamente.";
+            toast.success(userSuccess[id]);
         } catch (cause) {
-            userErrors[user.id_user] =
+            userErrors[id] =
                 cause instanceof Error
                     ? cause.message
                     : "No se pudo actualizar.";
@@ -529,8 +532,9 @@
     }
 
     async function toggleActive(account: Account) {
-        savingUser = user.id_user;
-        userErrors[user.id_user] = "";
+        const id = account.id_account;
+        savingUser = id;
+        userErrors[id] = "";
         try {
             const response = await fetch("accounts", {
                 method: "PATCH",
@@ -540,23 +544,23 @@
                 },
                 credentials: "include",
                 body: JSON.stringify({
-                    id_account: user.id_user,
+                    id_account: id,
                     active: !account.active,
                 }),
             });
             if (!response.ok) {
-                userErrors[user.id_user] = await parseError(response);
-                toast.error(userErrors[user.id_user]);
+                userErrors[id] = await parseError(response);
+                toast.error(userErrors[id]);
                 return;
             }
             const updated = await response.json();
-            const index = accounts.findIndex((a) => a.id_user === user.id_user);
+            const index = accounts.findIndex((a) => a.id_account === id);
             if (index >= 0) accounts[index] = updated;
-            userSuccess[user.id_user] = updated.active
+            userSuccess[id] = updated.active
                 ? "Cuenta activada."
                 : "Cuenta desactivada.";
         } catch (cause) {
-            userErrors[user.id_user] =
+            userErrors[id] =
                 cause instanceof Error
                     ? cause.message
                     : "No se pudo actualizar.";
@@ -584,7 +588,9 @@
     const filteredPartners = $derived(
         partnerFilter.trim()
             ? partners.filter((partner) =>
-                  partner.name.toLowerCase().includes(partnerFilter.trim().toLowerCase()),
+                  partner.name
+                      .toLowerCase()
+                      .includes(partnerFilter.trim().toLowerCase()),
               )
             : partners,
     );
@@ -1094,7 +1100,8 @@
                 if (!voucherSearch.trim()) return true;
                 const needle = voucherSearch.trim().toLowerCase();
                 if (voucher.token.toLowerCase().includes(needle)) return true;
-                if (voucher.id_account.toLowerCase().includes(needle)) return true;
+                if (voucher.id_account.toLowerCase().includes(needle))
+                    return true;
                 if (voucher.id_benefit.toLowerCase().includes(needle))
                     return true;
                 const benefit = benefitsById.get(voucher.id_benefit);
@@ -1589,7 +1596,8 @@
                                         class="add-btn"
                                         type="button"
                                         onclick={() =>
-                                            (creatingPartner = !creatingPartner)}
+                                            (creatingPartner =
+                                                !creatingPartner)}
                                     >
                                         <Plus size={16} />
                                         {creatingPartner
@@ -2241,7 +2249,9 @@
                                         <label>
                                             Usuario
                                             <select
-                                                bind:value={newVoucher.id_account}
+                                                bind:value={
+                                                    newVoucher.id_account
+                                                }
                                             >
                                                 <option value=""
                                                     >Seleccionar…</option
