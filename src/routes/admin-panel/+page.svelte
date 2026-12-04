@@ -344,7 +344,9 @@
               })
             : users,
     );
-    function startEditEmail(account: Account) {
+    function startEditEmail(id_account: string) {
+        const account = accountsById.get(id_account);
+        if (!account) return;
         const id = account.id_account;
         if (editingUser[id]) return;
         emailInputs[id] = account.email ?? "";
@@ -354,7 +356,9 @@
         editingUser[id] = "email";
     }
 
-    function startEditPassword(account: Account) {
+    function startEditPassword(id_account: string) {
+        const account = accountsById.get(id_account);
+        if (!account) return;
         const id = account.id_account;
         if (editingUser[id]) return;
         emailInputs[id] = "";
@@ -444,7 +448,9 @@
         }
     }
 
-    async function saveEmail(account: Account) {
+    async function saveEmail(id_account: string) {
+        const account = accountsById.get(id_account);
+        if (!account) return;
         const id = account.id_account;
         const new_email = (emailInputs[id] ?? "").trim();
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(new_email)) {
@@ -484,6 +490,9 @@
             userSuccess[id] = "Correo actualizado correctamente.";
             toast.success(userSuccess[id]);
             successGlobal = "";
+            const resultUser = filteredUsers.find((u) => u.id_user === id);
+            if (!resultUser) return;
+            resultUser.email = new_email.toLowerCase();
         } catch (cause) {
             userErrors[id] =
                 cause instanceof Error
@@ -494,7 +503,9 @@
         }
     }
 
-    async function savePassword(account: Account) {
+    async function savePassword(id_account: string) {
+        const account = accountsById.get(id_account);
+        if (!account) return;
         const id = account.id_account;
         const password = passwordInputs[id] ?? "";
         if (!password) {
@@ -539,7 +550,9 @@
         }
     }
 
-    async function toggleActive(account: Account) {
+    async function toggleActive(id_account: string) {
+        const account = accountsById.get(id_account);
+        if (!account) return;
         const id = account.id_account;
         savingUser = id;
         userErrors[id] = "";
@@ -1412,7 +1425,6 @@
                                             <th>Email</th>
                                             <th>Rol</th>
                                             <th>Estado</th>
-                                            <th>Última actividad</th>
                                             <th>Acciones</th>
                                         </tr>
                                     </thead>
@@ -1447,7 +1459,7 @@
                                                                     e.key ===
                                                                         "Enter" &&
                                                                     saveEmail(
-                                                                        user,
+                                                                        user.id_user,
                                                                     )}
                                                             />
                                                             <div
@@ -1458,7 +1470,7 @@
                                                                     type="button"
                                                                     onclick={() =>
                                                                         saveEmail(
-                                                                            user,
+                                                                            user.id_user,
                                                                         )}
                                                                     disabled={savingUser ===
                                                                         user.id_user}
@@ -1493,7 +1505,9 @@
                                                         class:on={user.active}
                                                         type="button"
                                                         onclick={() =>
-                                                            toggleActive(user)}
+                                                            toggleActive(
+                                                                user.id_user,
+                                                            )}
                                                         disabled={savingUser ===
                                                             user.id_user}
                                                     >
@@ -1501,13 +1515,6 @@
                                                             ? "ACTIVA"
                                                             : "INACTIVA"}
                                                     </button>
-                                                </td>
-                                                <td>
-                                                    <span class="mono"
-                                                        >{formatLastActivity(
-                                                            user.last_activity,
-                                                        )}</span
-                                                    >
                                                 </td>
                                                 <td>
                                                     <div class="row-actions">
@@ -1530,7 +1537,7 @@
                                                                         e.key ===
                                                                             "Enter" &&
                                                                         savePassword(
-                                                                            user,
+                                                                            user.id_user,
                                                                         )}
                                                                 />
                                                                 <div
@@ -1541,7 +1548,7 @@
                                                                         type="button"
                                                                         onclick={() =>
                                                                             savePassword(
-                                                                                user,
+                                                                                user.id_user,
                                                                             )}
                                                                         disabled={savingUser ===
                                                                             user.id_user}
@@ -1565,7 +1572,7 @@
                                                                 title="Cambiar email"
                                                                 onclick={() =>
                                                                     startEditEmail(
-                                                                        user,
+                                                                        user.id_user,
                                                                     )}
                                                             >
                                                                 <Pencil
@@ -1578,7 +1585,7 @@
                                                                 title="Cambiar contraseña"
                                                                 onclick={() =>
                                                                     startEditPassword(
-                                                                        user,
+                                                                        user.id_user,
                                                                     )}
                                                             >
                                                                 <Eye
@@ -3856,10 +3863,5 @@
         display: flex;
         flex-direction: column;
         gap: 6px;
-    }
-    .form-grid label > span:first-child {
-        font-size: 13px;
-        font-weight: 600;
-        color: #374151;
     }
 </style>
