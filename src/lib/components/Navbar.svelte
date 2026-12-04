@@ -92,13 +92,13 @@
     <div class="links">
         <a href="/">Home</a>
         <span class="separator" aria-hidden="true">|</span>
-        <a href="/">Institucional</a>
+        <a href="https://www.cecit.com.ar">Institucional</a>
         <span class="separator" aria-hidden="true">|</span>
         <a href="/benefits">Beneficios</a>
         <span class="separator" aria-hidden="true">|</span>
-        <a href="/">Hacete socio</a>
+        <a href="https://www.cecit.com.ar/cecit#asociate">Hacete socio</a>
         <span class="separator" aria-hidden="true">|</span>
-        <a href="/">Contacto</a>
+        <a href="https://www.cecit.com.ar/cecit#contacto">Contacto</a>
 
         <div class="user-menu" bind:this={userMenu}>
             <button
@@ -186,38 +186,20 @@
                     data-sveltekit-preload-data="tap"
                     onclick={closeMobileMenu}>Home</a
                 >
-                <a
-                    href="http://centrodecomercioag.com.ar/"
-                    onclick={closeMobileMenu}>Institucional</a
+                <a href="https://www.cecit.com.ar">Institucional</a>
+                <a href="/benefits">Beneficios</a>
+                <a href="https://www.cecit.com.ar/cecit#asociate"
+                    >Hacete socio</a
                 >
-                <a
-                    href="http://centrodecomercioag.com.ar/hacete-socio/"
-                    onclick={closeMobileMenu}>Hacete socio</a
-                >
-                <a
-                    href="http://centrodecomercioag.com.ar/contacto/"
-                    onclick={closeMobileMenu}>Contacto</a
-                >
+                <a href="https://www.cecit.com.ar/cecit#contacto">Contacto</a>
                 {#if access}
-                    <a
-                        href={access.benefits}
-                        data-sveltekit-preload-data="tap"
-                        onclick={closeMobileMenu}>Beneficios</a
-                    >
-                    {#if access.panel}
+                    {#each access.actions as action}
                         <a
-                            href={access.panel}
+                            href={action.href}
                             data-sveltekit-preload-data="tap"
-                            onclick={closeMobileMenu}>Mi Panel</a
+                            onclick={closeMobileMenu}>{action.label}</a
                         >
-                    {/if}
-                    {#if access.admin}
-                        <a
-                            href={access.admin}
-                            data-sveltekit-preload-data="tap"
-                            onclick={closeMobileMenu}>Admin</a
-                        >
-                    {/if}
+                    {/each}
                 {/if}
             </div>
 
